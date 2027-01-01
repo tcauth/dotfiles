@@ -2,7 +2,7 @@
 -- Loaded by ~/.wezterm.lua and by Wezbox windows (e.g. Jarvis), which read
 -- this file and call the returned function with their own config table.
 return function(config, wezterm)
-	config.font_size = 14
+	config.font_size = 12
 	config.font = wezterm.font("FiraCode Nerd Font")
 	config.automatically_reload_config = true
 	config.enable_tab_bar = true
