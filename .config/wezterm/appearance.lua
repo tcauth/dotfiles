@@ -40,7 +40,7 @@ return function(config, wezterm)
 
 	config.color_scheme = "nord"
 
-	-- Powerline tabs in the same Nord colors as the Starship prompt
+	-- Square tabs in the same Nord colors as the Starship prompt
 	local nord = {
 		bar = "#2E3440", -- nord0
 		tab = "#3B4252", -- nord1
@@ -51,6 +51,8 @@ return function(config, wezterm)
 		divider = "#7B88A1", -- lighter nord3
 	}
 
+	-- The fancy tab bar has hard-coded rounded corners; keep tabs flat.
+	-- Retro tabs close with middle-click; the × in the title is visual only.
 	config.use_fancy_tab_bar = false
 	config.show_new_tab_button_in_tab_bar = true
 	config.tab_max_width = 32
@@ -91,35 +93,33 @@ return function(config, wezterm)
 		return (title:gsub("%.exe$", ""))
 	end
 
-	wezterm.on("format-tab-title", function(tab, tabs, _, _, hover, max_width)
+	wezterm.on("format-tab-title", function(tab, _, _, _, hover, max_width)
 		local bg = tab.is_active and nord.active or nord.tab
 		local fg = (tab.is_active or hover) and nord.bright or nord.text
-
-		-- The arrow blends into whatever comes next: another tab or the empty bar
-		local next_tab = tabs[tab.tab_index + 2]
-		local next_bg = nord.bar
-		if next_tab then
-			next_bg = next_tab.is_active and nord.active or nord.tab
-		end
-		local arrow, arrow_fg = icons.pl_left_hard_divider, bg
-		if next_bg == bg then
-			-- Same color on both sides: a thin divider, or the arrow would be invisible
-			arrow, arrow_fg = icons.pl_left_soft_divider, nord.divider
-		end
-
-		-- 3 cells are used by the inner padding and the arrow
 		local label = (tab.tab_index + 1) .. "  " .. tab_title(tab)
-		if wezterm.column_width(label) > max_width - 3 then
-			label = wezterm.truncate_right(label, max_width - 4) .. "…"
+		-- A right-edge eighth block meets the next tab's background exactly;
+		-- a centered box-drawing line leaves half a cell before the highlight.
+		local separator = "▕"
+		-- Reserve padding, the visible ×, and one thin vertical divider.
+		local suffix = " × "
+		local reserved = 1 + wezterm.column_width(suffix) + wezterm.column_width(separator)
+		local title_width = math.max(0, max_width - reserved)
+		if title_width == 0 then
+			label = ""
+		elseif wezterm.column_width(label) > title_width then
+			label = wezterm.truncate_right(label, title_width - 1) .. "…"
+		end
+		if max_width < reserved then
+			return wezterm.truncate_right("×" .. separator, math.max(0, max_width))
 		end
 		return {
 			{ Background = { Color = bg } },
 			{ Foreground = { Color = fg } },
 			{ Attribute = { Intensity = tab.is_active and "Bold" or "Normal" } },
-			{ Text = " " .. label .. " " },
-			{ Background = { Color = next_bg } },
-			{ Foreground = { Color = arrow_fg } },
-			{ Text = arrow },
+			{ Text = " " .. label .. suffix },
+			{ Attribute = { Intensity = "Normal" } },
+			{ Foreground = { Color = nord.divider } },
+			{ Text = separator },
 		}
 	end)
 end
